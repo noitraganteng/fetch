@@ -23,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Node is only used to run the Tauri CLI's minisign signer, so the
+      # signature format stays what existing portable builds verify.
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -30,26 +32,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: "src-tauri -> target"
-
-      - name: Install frontend dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! npm ci --no-audit --no-fund; then
-            {
-              echo "### npm ci failed"
-              echo '```'
-              tail -n 80 "$(npm config get cache)"/_logs/*.log 2>/dev/null || true
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-
-      - name: Fetch sidecars (yt-dlp, FFmpeg, Deno)
-        shell: bash
-        run: bash scripts/setup-dev.sh
 
       - name: Require the updater signing key
         shell: bash
@@ -63,9 +45,13 @@ jobs:
             exit 1
           fi
 
+      - name: Test
+        shell: bash
+        run: cargo test
+
       - name: Build portable executable
         shell: bash
-        run: npm run tauri build -- --no-bundle
+        run: cargo build --release
 
       - name: Create release
         shell: bash
@@ -74,8 +60,8 @@ jobs:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          version="$(node -p "require('./package.json').version")"
-          src="src-tauri/target/release/fetch.exe"
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          src="target/release/fetch.exe"
           test -f "$src"
           cp "$src" "Fetch_${version}_x64-portable.exe"
           gh release create "$TAG" "Fetch_${version}_x64-portable.exe" \
@@ -97,9 +83,9 @@ jobs:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          version="$(node -p "require('./package.json').version")"
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
           file="Fetch_${version}_x64-portable.exe"
-          npx tauri signer sign "$file"
+          npx --yes @tauri-apps/cli@2 signer sign "$file"
           export V="$version"
           export U="https://github.com/${{ github.repository }}/releases/download/${TAG}/${file}"
           export S="$(sha256sum "$file" | cut -d' ' -f1)"

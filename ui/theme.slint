@@ -1,0 +1,520 @@
+// Colours, icons and small controls shared by every view.
+
+export global Theme {
+    out property <color> bg: #0d1017;
+    out property <color> bg-soft: #12151f;
+    out property <color> panel: #1a1e2c;
+    out property <color> panel-2: #1d2131;
+    out property <color> panel-3: #222739;
+    out property <color> border: #ffffff1a;
+    out property <color> border-soft: #ffffff0f;
+    out property <color> border-strong: #ffffff2e;
+    out property <color> text: #eef1f8;
+    out property <color> muted: #a7b0c4;
+    out property <color> muted-2: #7e889e;
+    out property <color> accent: #fe7188;
+    out property <color> accent-text: #ff8fa3;
+    out property <color> accent-soft: #fe718824;
+    out property <color> accent-line: #fe71884d;
+    out property <color> danger: #ff8a8e;
+    out property <color> warn: #e8c07a;
+    out property <color> ok: #34d399;
+    out property <color> violet: #a78bfa;
+    out property <length> radius: 20px;
+    out property <length> radius-sm: 14px;
+    out property <string> mono: "Cascadia Mono";
+}
+
+// SVG path data, 24x24 viewbox, stroked.
+export global Icons {
+    out property <string> link: "M10 13a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 4.9 M14 11a5 5 0 0 0-7.1 0l-2.4 2.4a5 5 0 0 0 7.1 7.1l1.4-1.4";
+    out property <string> download: "M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2";
+    out property <string> queue: "M4 6h16M4 12h16M4 18h10";
+    out property <string> settings: "M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z";
+    out property <string> pause: "M7 5h3.5v14H7Z M13.5 5H17v14h-3.5Z";
+    out property <string> play: "M7 4.5v15l13-7.5-13-7.5Z";
+    out property <string> close: "M6 6l12 12M18 6 6 18";
+    out property <string> retry: "M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6";
+    out property <string> check: "M4.5 12.5 9 17l10.5-10.5";
+    out property <string> folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z";
+    out property <string> alert: "M12 9v4m0 4h.01M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z";
+    out property <string> film: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4";
+    out property <string> music: "M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3ZM20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3Z";
+    out property <string> spark: "M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1";
+    out property <string> shield: "M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6l-7-3Z m9.5 12 1.8 1.8L15 10";
+}
+
+export component Icon {
+    in property <string> d;
+    in property <brush> color: Theme.text;
+    in property <length> size: 18px;
+    width: self.size;
+    height: self.size;
+    Path {
+        width: 100%;
+        height: 100%;
+        commands: root.d;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: transparent;
+        stroke: root.color;
+        stroke-width: 1.8px;
+        stroke-line-cap: round;
+    }
+}
+
+// Old CSS spinner: faint ring with a bright quarter arc, one turn per 0.7s.
+// Drawn as a moving arc because the software renderer cannot rotate.
+export component Spinner {
+    in property <color> color: #ffffff;
+    width: 15px;
+    height: 15px;
+    property <angle> a: Math.mod(animation-tick() / 700ms, 1) * 360deg - 135deg;
+    Rectangle {
+        border-radius: self.width / 2;
+        border-width: 2px;
+        border-color: root.color.with-alpha(0.35);
+    }
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 15;
+        viewbox-height: 15;
+        fill: transparent;
+        stroke: root.color;
+        stroke-width: 2px;
+        MoveTo { x: 7.5 + 6.5 * Math.cos(root.a); y: 7.5 + 6.5 * Math.sin(root.a); }
+        ArcTo {
+            x: 7.5 + 6.5 * Math.cos(root.a + 90deg);
+            y: 7.5 + 6.5 * Math.sin(root.a + 90deg);
+            radius-x: 6.5;
+            radius-y: 6.5;
+            sweep: true;
+        }
+    }
+}
+
+// Disclosure chevron that turns 180deg when open (old CSS: rotate over 0.15s ease).
+// The points are rotated by hand because the software renderer has no rotate().
+export component Chevron {
+    in property <bool> open;
+    in property <brush> color: Theme.text;
+    in property <length> size: 15px;
+    property <angle> r: root.open ? 180deg : 0deg;
+    animate r { duration: 150ms; easing: ease; }
+    width: root.size;
+    height: root.size;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: transparent;
+        stroke: root.color;
+        stroke-width: 1.8px;
+        stroke-line-cap: round;
+        // Chevron (6,9) (12,15) (18,9) about the centre (12,12).
+        MoveTo { x: 12 - 6 * Math.cos(root.r) + 3 * Math.sin(root.r); y: 12 - 6 * Math.sin(root.r) - 3 * Math.cos(root.r); }
+        LineTo { x: 12 - 3 * Math.sin(root.r); y: 12 + 3 * Math.cos(root.r); }
+        LineTo { x: 12 + 6 * Math.cos(root.r) + 3 * Math.sin(root.r); y: 12 + 6 * Math.sin(root.r) - 3 * Math.cos(root.r); }
+    }
+}
+
+// Motion curves of the old UI, computed exactly instead of approximated.
+export global Motion {
+    // CSS cubic-bezier(x1, y1, x2, y2) at time fraction t (0..1), solved with 6 Newton steps.
+    // Written as a flat `let` chain: nested calls get inlined and blow up the build.
+    public pure function bezier(x1: float, y1: float, x2: float, y2: float, t: float) -> float {
+        let tc = clamp(t, 0, 1);
+        let s0 = tc;
+        let e0 = 3 * (1 - s0) * (1 - s0) * s0 * x1 + 3 * (1 - s0) * s0 * s0 * x2 + s0 * s0 * s0 - tc;
+        let d0 = 3 * (1 - s0) * (1 - s0) * x1 + 6 * (1 - s0) * s0 * (x2 - x1) + 3 * s0 * s0 * (1 - x2);
+        let s1 = clamp(s0 - e0 / max(d0, 0.001), 0, 1);
+        let e1 = 3 * (1 - s1) * (1 - s1) * s1 * x1 + 3 * (1 - s1) * s1 * s1 * x2 + s1 * s1 * s1 - tc;
+        let d1 = 3 * (1 - s1) * (1 - s1) * x1 + 6 * (1 - s1) * s1 * (x2 - x1) + 3 * s1 * s1 * (1 - x2);
+        let s2 = clamp(s1 - e1 / max(d1, 0.001), 0, 1);
+        let e2 = 3 * (1 - s2) * (1 - s2) * s2 * x1 + 3 * (1 - s2) * s2 * s2 * x2 + s2 * s2 * s2 - tc;
+        let d2 = 3 * (1 - s2) * (1 - s2) * x1 + 6 * (1 - s2) * s2 * (x2 - x1) + 3 * s2 * s2 * (1 - x2);
+        let s3 = clamp(s2 - e2 / max(d2, 0.001), 0, 1);
+        let e3 = 3 * (1 - s3) * (1 - s3) * s3 * x1 + 3 * (1 - s3) * s3 * s3 * x2 + s3 * s3 * s3 - tc;
+        let d3 = 3 * (1 - s3) * (1 - s3) * x1 + 6 * (1 - s3) * s3 * (x2 - x1) + 3 * s3 * s3 * (1 - x2);
+        let s4 = clamp(s3 - e3 / max(d3, 0.001), 0, 1);
+        let e4 = 3 * (1 - s4) * (1 - s4) * s4 * x1 + 3 * (1 - s4) * s4 * s4 * x2 + s4 * s4 * s4 - tc;
+        let d4 = 3 * (1 - s4) * (1 - s4) * x1 + 6 * (1 - s4) * s4 * (x2 - x1) + 3 * s4 * s4 * (1 - x2);
+        let s5 = clamp(s4 - e4 / max(d4, 0.001), 0, 1);
+        let e5 = 3 * (1 - s5) * (1 - s5) * s5 * x1 + 3 * (1 - s5) * s5 * s5 * x2 + s5 * s5 * s5 - tc;
+        let d5 = 3 * (1 - s5) * (1 - s5) * x1 + 6 * (1 - s5) * s5 * (x2 - x1) + 3 * s5 * s5 * (1 - x2);
+        let s6 = clamp(s5 - e5 / max(d5, 0.001), 0, 1);
+        3 * (1 - s6) * (1 - s6) * s6 * y1 + 3 * (1 - s6) * s6 * s6 * y2 + s6 * s6 * s6
+    }
+    // framer-motion spring from rest, 0 to 1, after `t` seconds (overshoots when underdamped).
+    public pure function spring(stiffness: float, damping: float, mass: float, t: float) -> float {
+        let tp = max(t, 0);
+        let w0 = Math.sqrt(stiffness / mass);
+        let z = damping / (2 * Math.sqrt(stiffness * mass));
+        if z < 1 {
+            let wd = w0 * Math.sqrt(1 - z * z);
+            1 - Math.exp(-z * w0 * tp) * (Math.cos(wd * tp * 1rad) + z * w0 / wd * Math.sin(wd * tp * 1rad))
+        } else {
+            1 - Math.exp(-w0 * tp) * (1 + w0 * tp)
+        }
+    }
+}
+
+// framer-motion style enter/exit: fade in while sliding up from `from-y`, on the
+// same spring (or CSS curve) the old UI used. The 0.98-0.995 scale part is left
+// out: the software renderer cannot scale.
+export component Rise inherits Rectangle {
+    in property <length> from-y: 12px;
+    in property <duration> delay: 0ms;
+    // Enter curve: framer spring; a `tween` > 0 uses CSS cubic-bezier(0.22,1,0.36,1) instead.
+    in property <float> stiffness: 320;
+    in property <float> damping: 30;
+    in property <float> mass: 1;
+    in property <duration> tween: 0ms;
+    // false: appear at once (content already there when the parent mounts).
+    in property <bool> animate-in: true;
+    // Exit: fade out towards `leave-y` over `leave-duration`, framer "easeOut" or
+    // its default "easeInOut"; `collapse` then folds the height on the enter spring.
+    in property <bool> leaving: false;
+    in property <length> leave-y: 0px;
+    in property <duration> leave-duration: 180ms;
+    in property <bool> leave-ease-out: false;
+    in property <bool> collapse: false;
+
+    // Clocks run on animation-tick() only while moving, so an idle UI does not redraw.
+    property <bool> entering: false;
+    property <duration> t0;
+    property <duration> t1;
+    init => {
+        if root.animate-in {
+            root.t0 = animation-tick();
+            root.entering = true;
+            enter-end.running = true;
+        }
+    }
+    enter-end := Timer {
+        interval: root.delay + max(root.tween, 1000ms);
+        running: false;
+        triggered => { self.running = false; root.entering = false; }
+    }
+    changed leaving => { root.t1 = animation-tick(); }
+
+    property <float> since-enter: (animation-tick() - root.t0 - root.delay) / 1s;
+    property <float> p: !root.entering ? 1
+        : root.since-enter <= 0 ? 0
+        : root.tween > 0 ? Motion.bezier(0.22, 1, 0.36, 1, root.since-enter / (root.tween / 1s))
+        : Motion.spring(root.stiffness, root.damping, root.mass, root.since-enter);
+    property <float> since-leave: root.leaving ? (animation-tick() - root.t1) / 1s : 0;
+    property <float> out: !root.leaving ? 0
+        : root.leave-ease-out ? Motion.bezier(0, 0, 0.58, 1, root.since-leave / (root.leave-duration / 1s))
+        : Motion.bezier(0.42, 0, 0.58, 1, root.since-leave / (root.leave-duration / 1s));
+    property <float> fold: !(root.leaving && root.collapse) ? 1
+        : max(0, 1 - Motion.spring(root.stiffness, root.damping, root.mass, root.since-leave - root.leave-duration / 1s));
+
+    min-width: inner.min-width;
+    preferred-width: inner.preferred-width;
+    min-height: inner.min-height * root.fold;
+    preferred-height: inner.preferred-height * root.fold;
+    clip: root.fold < 1;
+    opacity: clamp(root.p, 0, 1) * (1 - root.out);
+    inner := VerticalLayout {
+        y: root.from-y * (1 - root.p) + root.leave-y * root.out;
+        width: root.width;
+        height: root.fold < 1 ? self.preferred-height : root.height;
+        @children
+    }
+}
+
+// Loading placeholder with the old shimmer: a 4x wide gradient, background-position
+// 100% to 0 over 1.4s `ease`, repeating.
+export component Shimmer inherits Rectangle {
+    border-radius: 8px;
+    background: #171b28;
+    clip: true;
+    property <float> e: Motion.bezier(0.25, 0.1, 0.25, 1, Math.mod(animation-tick() / 1400ms, 1));
+    Rectangle {
+        x: -3 * root.width * (1 - root.e);
+        width: root.width * 4;
+        height: 100%;
+        background: @linear-gradient(90deg, #171b28 25%, #1e2333 37%, #171b28 63%);
+    }
+}
+
+// Old CSS for .primary/.ghost: hover lifts 1px (primary), press scales to 0.97,
+// both over 0.16s cubic-bezier(0.22,1,0.36,1). The software renderer cannot
+// scale, so the button face shrinks instead and the label stays put.
+component ButtonFace inherits Rectangle {
+    in property <bool> pressed;
+    in property <length> lift;
+    in property <length> full-width;
+    in property <length> full-height;
+    property <float> s: root.pressed ? 0.97 : 1;
+    animate s { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    x: (root.full-width - self.width) / 2;
+    y: root.lift + (root.full-height - self.height) / 2;
+    width: root.full-width * root.s;
+    height: root.full-height * root.s;
+    border-radius: 12px * root.s;
+}
+
+export component PrimaryButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> enabled: true;
+    in property <bool> busy: false;
+    in property <bool> large: false;
+    callback clicked;
+    horizontal-stretch: 0;
+    opacity: root.enabled ? 1 : 0.55;
+    min-height: root.large ? 44px : 38px;
+    min-width: content.min-width;
+    preferred-width: content.preferred-width;
+    property <bool> pressed: touch.pressed && root.enabled;
+    property <length> lift: touch.has-hover && root.enabled && !root.pressed ? -1px : 0px;
+    animate lift { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    ButtonFace {
+        full-width: root.width;
+        full-height: root.height;
+        pressed: root.pressed;
+        lift: root.lift;
+        // filter: brightness(1.06) on hover; not in the transition list, so it snaps.
+        background: touch.has-hover && root.enabled ? #ff7890 : Theme.accent;
+        drop-shadow-offset-y: root.enabled ? 4px : 0;
+        drop-shadow-blur: root.enabled ? 12px : 0;
+        drop-shadow-color: #fe718829;
+    }
+    content := HorizontalLayout {
+        y: root.lift;
+        padding-left: root.large ? 24px : 18px;
+        padding-right: self.padding-left;
+        spacing: 8px;
+        alignment: center;
+        if root.busy: Spinner { y: (parent.height - self.height) / 2; }
+        if !root.busy && root.icon != "": Icon { d: root.icon; color: #ffffff; size: 17px; y: (parent.height - self.height) / 2; }
+        Text {
+            text: root.text;
+            color: #ffffff;
+            font-weight: 650;
+            font-size: root.large ? 14px : 13.5px;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+}
+
+export component GhostButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> enabled: true;
+    in property <bool> small: false;
+    in property <color> fg: Theme.text;
+    callback clicked;
+    horizontal-stretch: 0;
+    opacity: root.enabled ? 1 : 0.5;
+    min-height: root.small ? 28px : 34px;
+    min-width: content.min-width;
+    preferred-width: content.preferred-width;
+    ButtonFace {
+        full-width: root.width;
+        full-height: root.height;
+        pressed: touch.pressed && root.enabled;
+        border-width: 1px;
+        border-color: touch.has-hover && root.enabled ? Theme.border-strong : Theme.border;
+        background: touch.has-hover && root.enabled ? Theme.panel-3 : Theme.panel;
+        animate background, border-color { duration: 160ms; easing: ease; }
+    }
+    content := HorizontalLayout {
+        padding-left: root.small ? 10px : 13px;
+        padding-right: self.padding-left;
+        spacing: 7px;
+        alignment: center;
+        if root.icon != "": Icon { d: root.icon; color: root.fg; size: root.small ? 14px : 15px; y: (parent.height - self.height) / 2; }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.fg;
+            font-size: root.small ? 11.5px : 12.5px;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+}
+
+export component LinkButton inherits Rectangle {
+    in property <string> text;
+    callback clicked;
+    min-height: 22px;
+    HorizontalLayout {
+        alignment: start;
+        Text { text: root.text; color: Theme.accent; font-size: 12.5px; vertical-alignment: center; }
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+}
+
+// Rounded card used for panels, the URL bar and job cards.
+export component Card inherits Rectangle {
+    in property <color> outline: Theme.border-soft;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: root.outline;
+    background: Theme.panel;
+}
+
+export component Badge inherits Rectangle {
+    in property <string> text;
+    in property <color> fg: Theme.accent-text;
+    in property <color> tint: #fe71881f;
+    in property <bool> pill: false;
+    in property <length> font-size: 10.5px;
+    border-radius: root.pill ? self.height / 2 : 6px;
+    background: root.tint;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        padding-left: root.pill ? 9px : 7px;
+        padding-right: self.padding-left;
+        padding-top: 3px;
+        padding-bottom: 3px;
+        Text { text: root.text; color: root.fg; font-size: root.font-size; font-weight: 650; }
+    }
+}
+
+export component HealthDot inherits Rectangle {
+    in property <bool> ok;
+    width: 9px;
+    height: 9px;
+    border-radius: 4.5px;
+    background: root.ok ? Theme.ok : Theme.danger;
+}
+
+// Single-line text field (TextInput gives clipboard and selection for free).
+export component Field inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> mono: false;
+    in property <length> font-size: 13px;
+    in property <bool> bare: false;
+    out property <bool> has-focus: input.has-focus;
+    callback edited(string);
+    callback accepted();
+    horizontal-stretch: 1;
+    // TextInput's minimum is its text width; scroll inside instead of widening the page.
+    min-width: 40px;
+    clip: true;
+    border-radius: root.bare ? 0 : 9px;
+    border-width: root.bare ? 0 : 1px;
+    border-color: input.has-focus ? #fe718880 : Theme.border;
+    animate border-color { duration: 150ms; easing: ease; }
+    background: root.bare ? transparent : Theme.bg-soft;
+    min-height: root.bare ? 36px : 36px;
+    forward-focus: input;
+    HorizontalLayout {
+        padding-left: root.bare ? 0 : 11px;
+        padding-right: self.padding-left;
+        input := TextInput {
+            text <=> root.text;
+            color: Theme.text;
+            selection-background-color: #fe718866;
+            font-size: root.font-size;
+            font-family: root.mono ? Theme.mono : "";
+            vertical-alignment: center;
+            single-line: true;
+            edited => { root.edited(self.text); }
+            accepted => { root.accepted(); }
+        }
+    }
+    if root.text == "": Text {
+        x: root.bare ? 0 : 11px;
+        height: root.height;
+        text: root.placeholder;
+        color: Theme.muted-2;
+        font-size: root.font-size;
+        vertical-alignment: center;
+    }
+    public function focus-input() { input.focus(); }
+}
+
+export component FieldLabel inherits Text {
+    color: Theme.muted;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+export component Segmented inherits Rectangle {
+    in property <[string]> options;
+    in-out property <int> current;
+    callback changed(int);
+    border-radius: 9px;
+    background: Theme.bg-soft;
+    border-width: 1px;
+    border-color: Theme.border-soft;
+    min-height: 36px;
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 3px;
+        for opt[i] in root.options: Rectangle {
+            border-radius: 7px;
+            background: i == root.current ? Theme.panel-3 : (ta.has-hover ? #ffffff08 : transparent);
+            animate background { duration: 150ms; easing: ease; }
+            Text {
+                text: opt;
+                color: i == root.current ? Theme.text : Theme.muted;
+                font-size: 12px;
+                font-weight: 550;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.current = i;
+                    root.changed(i);
+                }
+            }
+            accessible-role: tab;
+            accessible-label: opt;
+            accessible-item-selected: i == root.current;
+            accessible-action-default => {
+                root.current = i;
+                root.changed(i);
+            }
+        }
+    }
+}
+
+export component ProgressBar inherits Rectangle {
+    in property <float> percent;
+    in property <bool> indeterminate;
+    height: 6px;
+    border-radius: 3px;
+    border-width: 1px;
+    border-color: Theme.border-soft;
+    background: Theme.bg-soft;
+    clip: true;
+    Rectangle {
+        // Old CSS: translateX(-100%) to translateX(300%) of a 35% bar, 1.4s ease-in-out.
+        property <float> e: root.indeterminate ? Motion.bezier(0.42, 0, 0.58, 1, Math.mod(animation-tick() / 1400ms, 1)) : 0;
+        x: root.indeterminate ? (self.e * 1.4 - 0.35) * root.width : 0;
+        width: root.indeterminate ? root.width * 0.35 : root.width * clamp(root.percent, 0, 100) / 100;
+        height: 100%;
+        border-radius: 3px;
+        background: Theme.accent;
+        animate width { duration: 350ms; easing: ease; }
+    }
+}

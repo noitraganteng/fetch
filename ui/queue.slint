@@ -1,0 +1,231 @@
+import { Theme, Icons, Icon, Rise, GhostButton, Card, Badge, ProgressBar } from "theme.slint";
+import { Queue, JobRow } from "state.slint";
+import { ViewHead } from "new-download.slint";
+
+component MiniButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <color> fg: Theme.text;
+    in property <color> tint: Theme.panel-2;
+    callback clicked;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: ta.has-hover ? Theme.border-strong : Theme.border;
+    animate border-color { duration: 150ms; easing: ease; }
+    background: root.tint;
+    min-height: 28px;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 6px;
+        Icon { d: root.icon; color: root.fg; size: 14px; y: (parent.height - self.height) / 2; }
+        Text { text: root.text; color: root.fg; font-size: 11.5px; font-weight: 600; vertical-alignment: center; }
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+}
+
+component JobCard inherits Card {
+    in property <JobRow> job;
+    in property <bool> narrow;
+    outline: job.status == "downloading" || job.status == "merging" ? #fe718838
+        : job.status == "error" ? #b5453e40
+        : job.status == "done" ? #fe718833 : Theme.border-soft;
+    animate border-color { duration: 150ms; easing: ease; }
+    HorizontalLayout {
+        padding: 14px;
+        spacing: 14px;
+        if !root.narrow: Rectangle {
+            width: 96px;
+            height: 54px;
+            border-radius: 8px;
+            background: Theme.panel-3;
+            clip: true;
+            if job.has-thumb: Image { width: 100%; height: 100%; source: job.thumb; image-fit: cover; }
+            if !job.has-thumb: Icon { d: Icons.download; color: Theme.muted-2; size: 22px; }
+        }
+        VerticalLayout {
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    spacing: 5px;
+                    Text { text: job.title; color: Theme.text; font-size: 14px; font-weight: 600; overflow: elide; }
+                    HorizontalLayout {
+                        spacing: 7px;
+                        alignment: start;
+                        Badge {
+                            text: job.audio ? "AUDIO" : "VIDEO";
+                            fg: job.audio ? Theme.violet : Theme.accent-text;
+                            tint: job.audio ? #5b4b8a1f : #fe71881a;
+                            font-size: 9.5px;
+                        }
+                        Text { text: job.preset; color: Theme.muted; font-size: 10.5px; overflow: elide; vertical-alignment: center; }
+                        if job.attempt != "": Text { text: job.attempt; color: Theme.warn; font-size: 10.5px; vertical-alignment: center; }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout {
+                  alignment: start;
+                  Badge {
+                    pill: true;
+                    text: job.status-label;
+                    font-size: 10px;
+                    fg: job.status == "downloading" || job.status == "merging" ? Theme.accent
+                        : job.status == "done" ? Theme.ok
+                        : job.status == "error" ? Theme.danger
+                        : job.status == "paused" ? Theme.warn : Theme.muted;
+                    tint: job.status == "error" ? #b5453e21
+                        : job.status == "paused" ? #9c681a1f
+                        : job.status == "downloading" || job.status == "merging" || job.status == "done" ? #fe71881f
+                        : Theme.panel-3;
+                  }
+                }
+            }
+
+            if job.status == "downloading" || job.status == "merging": VerticalLayout {
+                spacing: 6px;
+                ProgressBar { percent: job.percent; indeterminate: job.indeterminate; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Text { text: job.stage; color: Theme.muted; font-size: 10.5px; overflow: elide; }
+                    Text { text: job.nums; color: Theme.muted; font-size: 10.5px; horizontal-alignment: right; overflow: elide; }
+                }
+            }
+
+            if job.note != "": Text { text: job.note; color: Theme.muted; font-size: 11.5px; wrap: word-wrap; }
+
+            if job.error != "": HorizontalLayout {
+                spacing: 7px;
+                Icon { d: Icons.alert; color: Theme.danger; size: 15px; }
+                Text { text: job.error; color: Theme.danger; font-size: 11.5px; wrap: word-wrap; }
+            }
+
+            if job.output != "": HorizontalLayout {
+                spacing: 6px;
+                Icon { d: Icons.check; color: Theme.ok; size: 14px; }
+                Text { text: "Saved to"; color: Theme.muted; font-size: 11.5px; horizontal-stretch: 0; }
+                TextInput {
+                    text: job.output;
+                    read-only: true;
+                    color: Theme.text;
+                    font-family: Theme.mono;
+                    font-size: 11px;
+                    wrap: word-wrap;
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+
+            HorizontalLayout {
+                spacing: 7px;
+                alignment: start;
+                if job.status == "downloading" || job.status == "merging": MiniButton {
+                    text: "Pause";
+                    icon: Icons.pause;
+                    clicked => { Queue.pause(job.id); }
+                }
+                if job.status == "paused": MiniButton {
+                    text: "Resume";
+                    icon: Icons.play;
+                    fg: Theme.accent;
+                    tint: Theme.accent-soft;
+                    clicked => { Queue.resume(job.id); }
+                }
+                if job.active: MiniButton {
+                    text: "Cancel";
+                    icon: Icons.close;
+                    fg: Theme.danger;
+                    clicked => { Queue.cancel(job.id); }
+                }
+                if job.status == "error" || job.status == "canceled": MiniButton {
+                    text: "Retry";
+                    icon: Icons.retry;
+                    fg: Theme.accent;
+                    tint: Theme.accent-soft;
+                    clicked => { Queue.retry(job.id); }
+                }
+            }
+        }
+    }
+}
+
+component Stat inherits HorizontalLayout {
+    in property <int> value;
+    in property <string> label;
+    spacing: 5px;
+    horizontal-stretch: 0;
+    Text { text: root.value; color: Theme.text; font-size: 12.5px; font-weight: 700; }
+    Text { text: root.label; color: Theme.muted; font-size: 12.5px; }
+}
+
+export component QueueView inherits VerticalLayout {
+    in property <bool> narrow;
+    spacing: 18px;
+    alignment: start;
+
+    HorizontalLayout {
+        spacing: 20px;
+        ViewHead { eyebrow: "QUEUE"; heading: "Downloads"; sub: Queue.summary; }
+        Rectangle { horizontal-stretch: 1; }
+        if Queue.has-finished: GhostButton {
+            text: "Clear finished";
+            height: 34px;
+            y: 0;
+            clicked => { Queue.clear-finished(); }
+        }
+    }
+
+    if Queue.jobs.length == 0: VerticalLayout {
+        padding-top: 50px;
+        spacing: 14px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 84px;
+                height: 84px;
+                border-radius: 24px;
+                background: Theme.accent-soft;
+                Icon { d: Icons.queue; color: Theme.accent; size: 38px; }
+            }
+        }
+        Text { text: "The queue is empty"; color: Theme.text; font-size: 17px; font-weight: 600; horizontal-alignment: center; }
+    }
+
+    if Queue.jobs.length > 0: HorizontalLayout {
+        spacing: 18px;
+        alignment: start;
+        Stat { value: Queue.active; label: "active"; }
+        Stat { value: Queue.paused; label: "paused"; }
+        Stat { value: Queue.done; label: "complete"; }
+        Stat { value: Queue.failed; label: "failed"; }
+    }
+
+    // Cards already queued when the view opens appear at once; later ones
+    // rise in, and removed ones fade out then fold (old AnimatePresence + layout).
+    property <bool> ready: false;
+    ready-timer := Timer {
+        interval: 1ms;
+        running: false;
+        triggered => { self.running = false; root.ready = true; }
+    }
+    init => { ready-timer.start(); }
+    VerticalLayout {
+        for job in Queue.jobs: Rise {
+            animate-in: root.ready;
+            // framer: spring 320/30 in; 0.18s default easeInOut out.
+            from-y: 14px;
+            stiffness: 320;
+            damping: 30;
+            leaving: job.leaving;
+            collapse: true;
+            // Gap inside the fold, so it closes along with the card.
+            VerticalLayout {
+                padding-bottom: 10px;
+                JobCard { job: job; narrow: root.narrow; }
+            }
+        }
+    }
+}

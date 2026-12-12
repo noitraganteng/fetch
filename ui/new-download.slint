@@ -1,0 +1,411 @@
+import { Theme, Icons, Icon, Chevron, Rise, Shimmer, PrimaryButton, GhostButton, LinkButton, Card, Badge, Field, Segmented } from "theme.slint";
+import { NewDl, Choice, Shell } from "state.slint";
+
+export component ViewHead inherits VerticalLayout {
+    in property <string> eyebrow;
+    in property <string> heading;
+    in property <string> sub;
+    spacing: 4px;
+    Text { text: root.eyebrow; color: Theme.accent-text; font-size: 11px; font-weight: 700; letter-spacing: 0.9px; }
+    Text { text: root.heading; color: Theme.text; font-size: 26px; font-weight: 650; }
+    if root.sub != "": Text { text: root.sub; color: Theme.muted; font-size: 13px; wrap: word-wrap; }
+}
+
+component ChoiceCard inherits Rectangle {
+    in property <Choice> choice;
+    in property <bool> selected;
+    callback picked();
+    // Equal columns: share the row by stretch, not by text length.
+    preferred-width: 0px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius-sm;
+    border-width: 1px;
+    border-color: root.selected ? #fe71888c : (ta.has-hover ? Theme.border-strong : Theme.border);
+    background: root.selected ? Theme.accent-soft : (ta.has-hover ? Theme.panel-3 : Theme.panel-2);
+    animate background, border-color { duration: 150ms; easing: ease; }
+    VerticalLayout {
+        padding: 10px;
+        padding-left: 12px;
+        padding-right: 22px;
+        spacing: 4px;
+        alignment: center;
+        Text { text: root.choice.title; color: Theme.text; font-size: 12.5px; font-weight: 600; overflow: elide; }
+        Text { text: root.choice.size; color: Theme.muted; font-size: 11px; }
+        if root.choice.badge != "" || root.choice.smaller: HorizontalLayout {
+            spacing: 5px;
+            alignment: start;
+            if root.choice.badge != "": Badge { text: root.choice.badge; fg: Theme.warn; tint: #9c681a1f; font-size: 9.5px; }
+            if root.choice.smaller: Badge { text: "smaller file"; fg: Theme.accent; tint: #fe71881a; font-size: 9.5px; }
+        }
+    }
+    if root.selected: Rectangle {
+        x: parent.width - 18px;
+        y: 10px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: Theme.accent;
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.picked(); } }
+    accessible-role: button;
+    accessible-label: root.choice.title + ", " + root.choice.size;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.picked(); }
+}
+
+component PresetChip inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> enabled: true;
+    callback clicked;
+    border-radius: 999px;
+    border-width: 1px;
+    border-color: root.active ? Theme.accent-line : Theme.border;
+    background: root.active ? Theme.accent-soft : (ta.has-hover && root.enabled ? Theme.panel-3 : Theme.panel-2);
+    animate background, border-color { duration: 150ms; easing: ease; }
+    opacity: root.enabled ? 1 : 0.45;
+    min-height: 28px;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 11px;
+        Text { text: root.text; color: root.active ? Theme.accent-text : Theme.text; font-size: 11.5px; vertical-alignment: center; }
+    }
+    ta := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-checked: root.active;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+}
+
+export component NewDownloadView inherits VerticalLayout {
+    in property <bool> narrow;
+    spacing: 18px;
+    alignment: start;
+
+    ViewHead {
+        eyebrow: "NEW DOWNLOAD";
+        heading: "Start a download";
+        sub: "Paste a video or playlist URL. Fetch checks available formats before anything downloads.";
+    }
+
+    // URL bar
+    Card {
+        outline: url.has-focus ? #fe718880 : Theme.border;
+        animate border-color { duration: 150ms; easing: ease; }
+        border-radius: Theme.radius;
+        HorizontalLayout {
+            padding: 8px;
+            padding-left: 16px;
+            spacing: 10px;
+            Icon { d: Icons.link; color: Theme.muted-2; size: 20px; y: (parent.height - self.height) / 2; }
+            url := Field {
+                bare: true;
+                font-size: 14px;
+                text <=> NewDl.url;
+                placeholder: "https://www.youtube.com/watch?v=...";
+                edited => { NewDl.url-edited(); }
+                accepted => { NewDl.fetch(); }
+                init => { self.focus-input(); }
+            }
+            if NewDl.url != "": GhostButton {
+                text: "×";
+                small: true;
+                height: 28px;
+                y: (parent.height - self.height) / 2;
+                clicked => { NewDl.clear(); url.focus-input(); }
+            }
+            PrimaryButton {
+                text: NewDl.loading ? "Fetching" : "Fetch";
+                icon: Icons.spark;
+                busy: NewDl.loading;
+                enabled: !NewDl.loading;
+                clicked => { NewDl.fetch(); }
+            }
+        }
+    }
+
+    if NewDl.error != "": Rectangle {
+        border-radius: Theme.radius-sm;
+        background: #b5453e21;
+        border-width: 1px;
+        border-color: #b5453e40;
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 10px;
+            Icon { d: Icons.alert; color: Theme.danger; size: 18px; }
+            Text { text: NewDl.error; color: #ffc2c4; font-size: 12.5px; wrap: word-wrap; vertical-alignment: center; }
+        }
+    }
+
+    if NewDl.loading: Card {
+        HorizontalLayout {
+            padding: 16px;
+            spacing: 18px;
+            Shimmer { width: 190px; height: 107px; }
+            VerticalLayout {
+                spacing: 12px;
+                alignment: center;
+                for frac in [0.7, 0.4, 0.55]: HorizontalLayout {
+                    Shimmer { height: 12px; horizontal-stretch: frac; }
+                    Rectangle { horizontal-stretch: 1 - frac; }
+                }
+            }
+        }
+    }
+
+    if !NewDl.has-info && !NewDl.loading && NewDl.error == "": VerticalLayout {
+        padding-top: 50px;
+        spacing: 14px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 84px;
+                height: 84px;
+                border-radius: 24px;
+                background: Theme.accent-soft;
+                Icon { d: Icons.download; color: Theme.accent; size: 40px; }
+            }
+        }
+        Text { text: "Paste link to begin."; color: Theme.text; font-size: 17px; font-weight: 600; horizontal-alignment: center; }
+    }
+
+    if NewDl.has-info: VerticalLayout {
+        spacing: 18px;
+
+        // Media card
+        Rise { from-y: 16px; stiffness: 300; damping: 28; Card {
+            HorizontalLayout {
+                padding: 16px;
+                spacing: 20px;
+                if !root.narrow: Rectangle {
+                    width: 208px;
+                    height: 117px;
+                    border-radius: 10px;
+                    background: Theme.panel-3;
+                    clip: true;
+                    if NewDl.has-thumb: Image { width: 100%; height: 100%; source: NewDl.thumb; image-fit: cover; }
+                    if !NewDl.has-thumb: Icon { d: Icons.film; color: Theme.muted-2; size: 34px; }
+                }
+                VerticalLayout {
+                    spacing: 6px;
+                    alignment: center;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Badge { text: NewDl.site; }
+                        if NewDl.live: Badge { text: "Live"; fg: Theme.danger; tint: #b5453e26; }
+                        if NewDl.duration != "": Text { text: NewDl.duration; color: Theme.muted; font-size: 11.5px; vertical-alignment: center; }
+                    }
+                    Text { text: NewDl.title; color: Theme.text; font-size: 18px; font-weight: 600; wrap: word-wrap; overflow: elide; max-height: 50px; }
+                    Text { text: NewDl.page-url; color: Theme.muted-2; font-size: 11.5px; overflow: elide; }
+                    Text { text: NewDl.stats; color: Theme.muted; font-size: 11.5px; }
+                }
+            }
+        } }
+
+        // Picker
+        Card {
+            VerticalLayout {
+                HorizontalLayout {
+                    padding: 12px;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 14px;
+                    Segmented {
+                        width: 210px;
+                        options: ["Video", "Audio only"];
+                        current <=> NewDl.tab;
+                        changed(i) => { NewDl.tab-changed(i); }
+                    }
+                    Text {
+                        text: NewDl.tab == 0 ? "H.264 first for compatibility" : "Extracted with ffmpeg";
+                        color: Theme.muted-2;
+                        font-size: 11px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.border-soft; }
+
+                // Quick presets (wraps onto two rows when narrow)
+                VerticalLayout {
+                    padding: 16px;
+                    padding-bottom: 0;
+                    spacing: 8px;
+                    Text { text: "Quick preset"; color: Theme.muted; font-size: 11.5px; font-weight: 600; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        for p in NewDl.presets: PresetChip {
+                            text: p.label;
+                            enabled: p.key != "";
+                            active: p.key != "" && p.key == NewDl.selected-key;
+                            clicked => { NewDl.select(p.key); }
+                        }
+                    }
+                }
+
+                if NewDl.tab == 0: VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+                    // Old UI: staggerChildren 0.04s after delayChildren 0.05s.
+                    for g[gi] in NewDl.groups: Rise { delay: 50ms + gi * 40ms; stiffness: 340; damping: 30; HorizontalLayout {
+                        spacing: 12px;
+                        if !root.narrow: Text {
+                            width: 92px;
+                            text: g.label;
+                            color: Theme.muted;
+                            font-size: 12.5px;
+                            font-weight: 650;
+                            vertical-alignment: center;
+                        }
+                        VerticalLayout {
+                            spacing: 6px;
+                            if root.narrow: Text { text: g.label; color: Theme.muted; font-size: 12px; font-weight: 650; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                for c in g.choices: ChoiceCard {
+                                    choice: c;
+                                    selected: c.key == NewDl.selected-key;
+                                    picked => { NewDl.select(c.key); }
+                                }
+                            }
+                        }
+                    } }
+                    if NewDl.groups.length == 0: Text {
+                        text: "No video formats were offered. Try the audio-only tab.";
+                        color: Theme.muted;
+                        font-size: 12.5px;
+                        horizontal-alignment: center;
+                    }
+                }
+
+                if NewDl.tab == 1: VerticalLayout {
+                    padding: 16px;
+                    spacing: 9px;
+                    for row in NewDl.audio-rows: HorizontalLayout {
+                        spacing: 9px;
+                        for c in row.choices: ChoiceCard {
+                            choice: c;
+                            selected: c.key == NewDl.selected-key;
+                            picked => { NewDl.select(c.key); }
+                        }
+                    }
+                }
+
+                // Advanced toggle
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-bottom: 8px;
+                    spacing: 7px;
+                    alignment: start;
+                    Rectangle {
+                        horizontal-stretch: 0;
+                        min-height: 26px;
+                        HorizontalLayout {
+                            spacing: 7px;
+                            Chevron { open: NewDl.advanced; color: Theme.muted; size: 15px; y: (parent.height - self.height) / 2; }
+                            Text { text: "Advanced"; color: Theme.muted; font-size: 12.5px; font-weight: 600; vertical-alignment: center; }
+                            if !root.narrow: Text { text: "raw format IDs and engine selector"; color: Theme.muted-2; font-size: 11px; vertical-alignment: center; }
+                        }
+                        TouchArea { mouse-cursor: pointer; clicked => { NewDl.advanced = !NewDl.advanced; } }
+                        accessible-role: button;
+                        accessible-label: "Advanced";
+                        accessible-expanded: NewDl.advanced;
+                        accessible-action-default => { NewDl.advanced = !NewDl.advanced; }
+                    }
+                }
+
+                if NewDl.advanced: VerticalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-bottom: 12px;
+                    spacing: 10px;
+                    Rectangle {
+                        border-radius: 9px;
+                        background: Theme.bg-soft;
+                        VerticalLayout {
+                            padding: 10px;
+                            spacing: 4px;
+                            Text { text: "Selector"; color: Theme.muted; font-size: 11px; font-weight: 600; }
+                            TextInput {
+                                text: NewDl.selector == "" ? "—" : NewDl.selector;
+                                read-only: true;
+                                color: Theme.text;
+                                font-family: Theme.mono;
+                                font-size: 11.5px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                    Rectangle {
+                        border-radius: 9px;
+                        border-width: 1px;
+                        border-color: Theme.border-soft;
+                        clip: true;
+                        VerticalLayout {
+                            HorizontalLayout {
+                                padding: 8px;
+                                spacing: 8px;
+                                Text { width: 22%; text: "Format"; color: Theme.muted; font-size: 11px; font-weight: 650; }
+                                Text { width: 12%; text: "Kind"; color: Theme.muted; font-size: 11px; font-weight: 650; }
+                                Text { width: 12%; text: "Res"; color: Theme.muted; font-size: 11px; font-weight: 650; }
+                                Text { width: 14%; text: "Container"; color: Theme.muted; font-size: 11px; font-weight: 650; }
+                                Text { text: "Codecs"; color: Theme.muted; font-size: 11px; font-weight: 650; }
+                            }
+                            for r[i] in NewDl.raw-rows: Rectangle {
+                                background: Math.mod(i, 2) == 0 ? #ffffff0a : transparent;
+                                HorizontalLayout {
+                                    padding: 6px;
+                                    padding-left: 8px;
+                                    padding-right: 8px;
+                                    spacing: 8px;
+                                    Text { width: 22%; text: r.id; color: Theme.text; font-family: Theme.mono; font-size: 11px; overflow: elide; }
+                                    Text { width: 12%; text: r.kind; color: Theme.text; font-size: 11px; }
+                                    Text { width: 12%; text: r.res; color: Theme.text; font-size: 11px; }
+                                    Text { width: 14%; text: r.container; color: Theme.text; font-size: 11px; }
+                                    Text { text: r.codecs; color: Theme.muted; font-family: Theme.mono; font-size: 10.5px; overflow: elide; }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle { height: 1px; background: Theme.border-soft; }
+
+                // Download bar
+                HorizontalLayout {
+                    padding: 16px;
+                    spacing: 16px;
+                    VerticalLayout {
+                        spacing: 3px;
+                        alignment: center;
+                        Text { text: NewDl.selected-label == "" ? "Selected" : "Selected · " + NewDl.selected-label; color: Theme.muted; font-size: 11px; font-weight: 600; overflow: elide; }
+                        Text { text: NewDl.dest-path == "" ? "Choose a folder in Settings" : NewDl.dest-path; color: Theme.text; font-size: 12.5px; overflow: elide; }
+                        Text { text: NewDl.dest-template; color: Theme.muted-2; font-family: Theme.mono; font-size: 11px; overflow: elide; }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    PrimaryButton {
+                        large: true;
+                        icon: Icons.download;
+                        text: NewDl.download-label;
+                        enabled: NewDl.can-download;
+                        height: 44px;
+                        y: (parent.height - self.height) / 2;
+                        clicked => { NewDl.add(); }
+                    }
+                }
+            }
+        }
+
+        if NewDl.queued: LinkButton {
+            text: "View in queue →";
+            clicked => { Shell.view = 1; Shell.view-changed(1); }
+        }
+    }
+}

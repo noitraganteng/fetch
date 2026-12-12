@@ -67,12 +67,13 @@ falls back to a degraded mode.
 
 ## Other components
 
-- **Tauri** (MIT / Apache-2.0) — https://github.com/tauri-apps/tauri
-- **React** (MIT) — https://github.com/facebook/react
-- **Microsoft Edge WebView2 Runtime** — distributed by Microsoft under its own
-  terms; the Windows installer uses the Evergreen bootstrapper.
-- **Rust crates** — see `src-tauri/Cargo.lock` for exact versions and each
-  crate's license.
+- **Slint** — https://slint.dev — used under the Slint Royalty-free Desktop,
+  Mobile, and Web Applications License 2.0. Attribution is shown in the app's
+  About panel (the `AboutSlint` widget).
+- **rfd** (MIT) — native folder picker.
+- **image** (MIT / Apache-2.0) — thumbnail decoding.
+- **Rust crates** — see `Cargo.lock` for exact versions and each crate's
+  license.
 
 ## Size disclosure
 

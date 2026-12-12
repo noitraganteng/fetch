@@ -1,0 +1,244 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Icons, Icon, Rise, Motion } from "theme.slint";
+import { Shell, NewDl, Queue, Prefs, JobRow, Choice, ChoiceGroup, Preset, RawRow, Tool } from "state.slint";
+import { NewDownloadView } from "new-download.slint";
+import { QueueView } from "queue.slint";
+import { SettingsView } from "settings.slint";
+
+export { Shell, NewDl, Queue, Prefs, JobRow, Choice, ChoiceGroup, Preset, RawRow, Tool }
+
+component NavItem inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <int> index;
+    in property <int> badge;
+    in property <bool> compact;
+    property <bool> active: Shell.view == root.index;
+    border-radius: Theme.radius-sm;
+    border-width: 1px;
+    border-color: root.active ? Theme.accent-line : transparent;
+    background: root.active ? Theme.accent-soft : (ta.has-hover ? Theme.panel : transparent);
+    animate background, border-color { duration: 150ms; easing: ease; }
+    min-height: 40px;
+    HorizontalLayout {
+        padding-left: root.compact ? 10px : 12px;
+        padding-right: self.padding-left;
+        spacing: root.compact ? 7px : 11px;
+        alignment: root.compact ? center : start;
+        Icon { d: root.icon; color: root.active ? Theme.accent : Theme.muted; size: 18px; y: (parent.height - self.height) / 2; }
+        Text {
+            text: root.text;
+            color: root.active || ta.has-hover ? Theme.text : Theme.muted;
+            animate color { duration: 150ms; easing: ease; }
+            font-size: 13.5px;
+            font-weight: 500;
+            vertical-alignment: center;
+            horizontal-stretch: root.compact ? 0 : 1;
+        }
+        if root.badge > 0: Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: max(20px, badge-text.preferred-width + 12px);
+            height: 20px;
+            border-radius: 10px;
+            background: Theme.accent;
+            badge-text := Text { text: root.badge; color: #ffffff; font-size: 11px; font-weight: 700; }
+        }
+    }
+    function activate() {
+        Shell.view = root.index;
+        Shell.view-changed(root.index);
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activate(); }
+    }
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selected: root.active;
+    accessible-action-default => { root.activate(); }
+}
+
+component Nav inherits VerticalLayout {
+    in property <bool> compact;
+    if !root.compact: VerticalLayout {
+        spacing: 4px;
+        alignment: start;
+        NavItem { text: "New download"; icon: Icons.download; index: 0; }
+        NavItem { text: "Queue"; icon: Icons.queue; index: 1; badge: Shell.active-count; }
+        NavItem { text: "Settings"; icon: Icons.settings; index: 2; }
+    }
+    if root.compact: HorizontalLayout {
+        spacing: 4px;
+        alignment: center;
+        NavItem { compact: true; text: "New"; icon: Icons.download; index: 0; }
+        NavItem { compact: true; text: "Queue"; icon: Icons.queue; index: 1; badge: Shell.active-count; }
+        NavItem { compact: true; text: "Settings"; icon: Icons.settings; index: 2; }
+    }
+}
+
+component Brand inherits VerticalLayout {
+    spacing: 2px;
+    Text { text: "fetch"; color: Theme.text; font-size: 17px; font-weight: 700; }
+    Text { text: "Media downloader"; color: Theme.muted; font-size: 11px; }
+}
+
+export component AppWindow inherits Window {
+    title: "Fetch";
+    icon: @image-url("../assets/icon.png");
+    preferred-width: 1180px;
+    preferred-height: 780px;
+    min-width: 400px;
+    min-height: 480px;
+    background: @linear-gradient(135deg, #131a2a 0%, #0d1017 45%, #0d1017 60%, #1a1220 100%);
+    default-font-size: 13px;
+    property <bool> narrow: self.width < 760px;
+
+    // View switch like the old AnimatePresence mode="wait": the old view fades
+    // up and out (160ms), then the new one rises in. No animation at start.
+    property <int> target: Shell.view;
+    property <int> shown-view: 0;
+    property <bool> leaving: false;
+    property <bool> booted: false;
+    init => { root.shown-view = Shell.view; }
+    changed target => {
+        if root.target != root.shown-view || root.leaving {
+            root.leaving = true;
+            leave-timer.running = true; leave-timer.restart();
+        }
+    }
+    leave-timer := Timer {
+        interval: 160ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.booted = true;
+            root.shown-view = root.target;
+            root.leaving = false;
+        }
+    }
+
+    // Fixed geometry: the layout depends on `narrow`, so it must not size the window.
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        if !root.narrow: Rectangle {
+            width: 232px;
+            background: #12151fb3;
+            border-width: 0;
+            VerticalLayout {
+                padding: 22px;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 24px;
+                alignment: start;
+                HorizontalLayout { padding-left: 8px; Brand { } }
+                Nav { }
+            }
+            Rectangle { x: parent.width - 1px; width: 1px; background: Theme.border-soft; }
+        }
+
+        VerticalLayout {
+            if root.narrow: Rectangle {
+                vertical-stretch: 0;
+                background: #12151fb3;
+                VerticalLayout {
+                    padding: 10px;
+                    Nav { compact: true; }
+                }
+                Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border-soft; }
+            }
+
+            scroll := ScrollView {
+                VerticalLayout {
+                    width: scroll.visible-width;
+                    alignment: start;
+                    padding-top: root.narrow ? 20px : 34px;
+                    padding-bottom: 60px;
+                    padding-left: root.narrow ? 16px : 40px;
+                    padding-right: self.padding-left;
+                    // Centered column, 1020px wide or narrower when the window is.
+                    HorizontalLayout {
+                        alignment: center;
+                        VerticalLayout {
+                            preferred-width: 1020px;
+                            max-width: 1020px;
+                            alignment: start;
+                            if root.shown-view == 0: Rise {
+                                // framer: spring 320/32/0.9 in; 0.16s easeOut to y -6 out.
+                                stiffness: 320; damping: 32; mass: 0.9;
+                                animate-in: root.booted; leaving: root.leaving; leave-y: -6px; leave-duration: 160ms; leave-ease-out: true;
+                                NewDownloadView { narrow: root.narrow; }
+                            }
+                            if root.shown-view == 1: Rise {
+                                // framer: spring 320/32/0.9 in; 0.16s easeOut to y -6 out.
+                                stiffness: 320; damping: 32; mass: 0.9;
+                                animate-in: root.booted; leaving: root.leaving; leave-y: -6px; leave-duration: 160ms; leave-ease-out: true;
+                                QueueView { narrow: root.narrow; }
+                            }
+                            if root.shown-view == 2: Rise {
+                                // framer: spring 320/32/0.9 in; 0.16s easeOut to y -6 out.
+                                stiffness: 320; damping: 32; mass: 0.9;
+                                animate-in: root.booted; leaving: root.leaving; leave-y: -6px; leave-duration: 160ms; leave-ease-out: true;
+                                SettingsView { narrow: root.narrow; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Toast, bottom right. Enter: the CSS `rise` 0.2s ease (6px) overrides framer's
+    // transform while it runs, so that is what showed. Exit: framer spring 380/30 to y 10.
+    toast := Rectangle {
+        property <bool> on: Shell.toast-visible;
+        property <bool> moving: false;
+        property <duration> t0;
+        changed on => {
+            self.t0 = animation-tick();
+            self.moving = true;
+            toast-end.running = true;
+            toast-end.restart();
+        }
+        toast-end := Timer {
+            interval: 1000ms;
+            running: false;
+            triggered => { self.running = false; toast.moving = false; }
+        }
+        property <float> k: self.moving ? (animation-tick() - self.t0) / 1s : 1;
+        property <float> enter: Motion.bezier(0.25, 0.1, 0.25, 1, self.k / 0.2);
+        property <float> leave: clamp(Motion.spring(380, 30, 1, self.k), 0, 1.2);
+        property <length> dy: self.on ? 6px * (1 - self.enter) : 10px * self.leave;
+        opacity: self.on ? self.enter : clamp(1 - self.leave, 0, 1);
+        visible: self.opacity > 0.001;
+        x: root.width - self.width - 24px;
+        y: root.height - self.height - 24px + self.dy;
+        width: min(root.width - 48px, 420px, toast-row.preferred-width);
+        height: toast-row.preferred-height;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: Shell.toast-ok ? #fe71884d : #b5453e59;
+        background: Theme.panel-3;
+        drop-shadow-offset-y: 18px;
+        drop-shadow-blur: 50px;
+        drop-shadow-color: #00000099;
+        toast-row := HorizontalLayout {
+            padding-top: 11px;
+            padding-bottom: 11px;
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 9px;
+            Icon { d: Shell.toast-ok ? Icons.check : Icons.alert; color: Shell.toast-ok ? Theme.ok : Theme.danger; size: 16px; y: (parent.height - self.height) / 2; }
+            Text { text: Shell.toast-text; color: Theme.text; font-size: 12.5px; vertical-alignment: center; wrap: word-wrap; }
+            Rectangle {
+                width: 22px; // 16px glyph + 6px margin-left
+                Text { text: "×"; color: Theme.muted; font-size: 16px; }
+                TouchArea { mouse-cursor: pointer; clicked => { Shell.dismiss-toast(); } }
+                accessible-role: button;
+                accessible-label: "Dismiss";
+            }
+        }
+    }
+}

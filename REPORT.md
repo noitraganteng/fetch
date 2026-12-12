@@ -31,7 +31,7 @@ Post-rework totals: **38** Vitest tests, **17** Rust tests, `npm run build` and
    - `THIRD_PARTY_NOTICES.md` + `licenses/` — yt-dlp GPLv3+, FFmpeg LGPL-2.1+,
      Deno MIT, exact versions/checksums/source links.
    - `scripts/setup-dev.sh` — pinned, SHA-256-verified sidecar downloader.
-   - `docs/screenshots/` — four GUI captures from the real Tauri app.
+   - `docs/screenshots/` — four GUI captures from the app (Slint UI since 1.0.2).
 
 ## What works (verified on Linux)
 

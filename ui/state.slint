@@ -1,0 +1,147 @@
+// Data the Rust side fills in, and the callbacks it handles.
+
+export struct Choice {
+    key: string,
+    title: string,
+    size: string,
+    badge: string,
+    smaller: bool,
+}
+
+export struct ChoiceGroup {
+    label: string,
+    choices: [Choice],
+}
+
+export struct Preset {
+    label: string,
+    key: string,
+}
+
+export struct RawRow {
+    id: string,
+    kind: string,
+    res: string,
+    container: string,
+    codecs: string,
+}
+
+export struct JobRow {
+    id: string,
+    title: string,
+    audio: bool,
+    preset: string,
+    attempt: string,
+    status: string,
+    status-label: string,
+    active: bool,
+    percent: float,
+    indeterminate: bool,
+    stage: string,
+    nums: string,
+    note: string,
+    error: string,
+    output: string,
+    thumb: image,
+    has-thumb: bool,
+    // Removed from the queue; the card is playing its exit animation.
+    leaving: bool,
+}
+
+export struct Tool {
+    name: string,
+    ok: bool,
+    version: string,
+    path: string,
+}
+
+export global Shell {
+    // 0 = new download, 1 = queue, 2 = settings
+    in-out property <int> view: 0;
+    in property <int> active-count;
+    in property <string> toast-text;
+    in property <bool> toast-ok: true;
+    in property <bool> toast-visible;
+    callback view-changed(int);
+    callback dismiss-toast();
+}
+
+export global NewDl {
+    in-out property <string> url;
+    in property <bool> loading;
+    in property <string> error;
+    in property <bool> has-info;
+    in property <string> title;
+    in property <string> site;
+    in property <bool> live;
+    in property <string> duration;
+    in property <string> page-url;
+    in property <string> stats;
+    in property <image> thumb;
+    in property <bool> has-thumb;
+    in-out property <int> tab: 0;
+    in property <[ChoiceGroup]> groups;
+    in property <[ChoiceGroup]> audio-rows;
+    in property <[Preset]> presets;
+    in property <string> selected-key;
+    in property <string> selected-label;
+    in property <string> selector;
+    in-out property <bool> advanced;
+    in property <[RawRow]> raw-rows;
+    in property <string> dest-path;
+    in property <string> dest-template;
+    in property <string> download-label;
+    in property <bool> can-download;
+    in property <bool> queued;
+    callback fetch();
+    callback url-edited();
+    callback clear();
+    callback select(string);
+    callback tab-changed(int);
+    callback add();
+}
+
+export global Queue {
+    in property <[JobRow]> jobs;
+    in property <string> summary;
+    in property <int> active;
+    in property <int> paused;
+    in property <int> done;
+    in property <int> failed;
+    in property <bool> has-finished;
+    callback pause(string);
+    callback resume(string);
+    callback cancel(string);
+    callback retry(string);
+    callback clear-finished();
+}
+
+export global Prefs {
+    in-out property <string> download-dir;
+    in-out property <string> template;
+    in-out property <int> audio-index;
+    in-out property <int> concurrent-index;
+    in-out property <bool> keep-partial;
+    in-out property <int> channel-index;
+    in-out property <int> js-index;
+    in-out property <bool> dirty;
+    in property <bool> saving;
+    in property <string> engine-version;
+    in property <bool> engine-ok;
+    in property <string> engine-update;
+    in property <string> engine-busy;
+    in property <string> engine-note;
+    in property <string> app-version;
+    in property <string> app-latest;
+    in property <string> app-busy;
+    in property <string> app-note;
+    in property <[Tool]> tools;
+    in property <bool> tools-loading;
+    callback browse();
+    callback save();
+    callback check-engine();
+    callback update-engine();
+    callback check-app();
+    callback install-app();
+    callback recheck-tools();
+}

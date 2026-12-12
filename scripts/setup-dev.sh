@@ -145,4 +145,4 @@ echo
 echo "Binaries in $BIN:"
 ls -1 "$BIN"
 echo
-echo "Next: npm install && npm run tauri:dev"
+echo "Next: cargo run"

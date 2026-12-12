@@ -1,0 +1,254 @@
+import { ComboBox, CheckBox, AboutSlint } from "std-widgets.slint";
+import { Theme, Icons, Icon, Rise, PrimaryButton, GhostButton, Card, Field, FieldLabel, HealthDot } from "theme.slint";
+import { Prefs } from "state.slint";
+import { ViewHead } from "new-download.slint";
+
+// Old CSS panel-rise: 0.5s cubic-bezier(0.22,1,0.36,1) from 12px below, staggered 40ms.
+component Panel inherits Rise {
+    in property <int> index;
+    delay: 20ms + root.index * 40ms;
+    tween: 500ms;
+    Card { @children }
+}
+
+component PanelTitle inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> icon;
+    spacing: 8px;
+    alignment: start;
+    if root.icon != "": Icon { d: root.icon; color: Theme.accent; size: 17px; y: (parent.height - self.height) / 2; }
+    Text { text: root.text; color: Theme.text; font-size: 15px; font-weight: 650; vertical-alignment: center; }
+}
+
+component Note inherits Text {
+    color: Theme.muted-2;
+    font-size: 11.5px;
+    wrap: word-wrap;
+}
+
+component StatusNote inherits Rectangle {
+    in property <string> text;
+    border-radius: 9px;
+    background: Theme.bg-soft;
+    HorizontalLayout {
+        padding: 10px;
+        Text { text: root.text; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+    }
+}
+
+component VersionHead inherits Rectangle {
+    in property <string> label;
+    in property <string> version;
+    in property <bool> ok;
+    border-radius: Theme.radius-sm;
+    background: Theme.bg-soft;
+    HorizontalLayout {
+        padding: 12px;
+        VerticalLayout {
+            spacing: 3px;
+            Text { text: root.label; color: Theme.muted; font-size: 11px; font-weight: 600; }
+            Text { text: root.version; color: Theme.text; font-family: Theme.mono; font-size: 13px; overflow: elide; }
+        }
+        HealthDot { ok: root.ok; y: (parent.height - self.height) / 2; }
+    }
+}
+
+component Labeled inherits VerticalLayout {
+    in property <string> label;
+    spacing: 6px;
+    FieldLabel { text: root.label; }
+    @children
+}
+
+export component SettingsView inherits VerticalLayout {
+    in property <bool> narrow;
+    spacing: 18px;
+    alignment: start;
+
+    HorizontalLayout {
+        spacing: 20px;
+        ViewHead { eyebrow: "SETTINGS"; heading: "Preferences"; sub: "Stored on this device. No accounts, no telemetry."; }
+        Rectangle { horizontal-stretch: 1; }
+        PrimaryButton {
+            text: Prefs.saving ? "Saving…" : "Save changes";
+            enabled: Prefs.dirty && !Prefs.saving;
+            height: 38px;
+            y: 0;
+            clicked => { Prefs.save(); }
+        }
+    }
+
+    // Downloads
+    Panel {
+        index: 0;
+        VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+            PanelTitle { text: "Downloads"; icon: Icons.folder; }
+            Labeled {
+                label: "Destination folder";
+                HorizontalLayout {
+                    spacing: 8px;
+                    Field { text <=> Prefs.download-dir; edited => { Prefs.dirty = true; } }
+                    GhostButton { text: "Browse…"; clicked => { Prefs.browse(); } }
+                }
+            }
+            Labeled {
+                label: "Filename template";
+                Field { mono: true; text <=> Prefs.template; edited => { Prefs.dirty = true; } }
+                Note { text: "Default %(title)s [%(id)s].%(ext)s. Windows-safe names are enforced and trimmed to 150 characters."; }
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                Labeled {
+                    label: "Default audio format";
+                    ComboBox {
+                        model: ["MP3", "M4A (AAC)", "Opus", "Best available"];
+                        current-index <=> Prefs.audio-index;
+                        selected => { Prefs.dirty = true; }
+                    }
+                }
+                Labeled {
+                    label: "Concurrent downloads";
+                    ComboBox {
+                        model: ["1 at a time", "2 at a time"];
+                        current-index <=> Prefs.concurrent-index;
+                        selected => { Prefs.dirty = true; }
+                    }
+                }
+            }
+            CheckBox {
+                text: "Keep partial files when a download is canceled";
+                checked <=> Prefs.keep-partial;
+                toggled => { Prefs.dirty = true; }
+            }
+        }
+    }
+
+    Panel {
+        index: 1;
+                VerticalLayout {
+                    padding: 20px;
+                    spacing: 14px;
+                    PanelTitle { text: "Engine"; icon: Icons.settings; }
+                    VersionHead { label: "yt-dlp"; version: Prefs.engine-version == "" ? "not found" : Prefs.engine-version; ok: Prefs.engine-ok; }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Labeled {
+                            label: "Update channel";
+                            ComboBox {
+                                model: ["Nightly (recommended)", "Stable"];
+                                current-index <=> Prefs.channel-index;
+                                selected => { Prefs.dirty = true; }
+                            }
+                        }
+                        Labeled {
+                            label: "JavaScript runtime";
+                            ComboBox {
+                                model: ["Use bundled Deno", "Disabled"];
+                                current-index <=> Prefs.js-index;
+                                selected => { Prefs.dirty = true; }
+                            }
+                        }
+                    }
+                    Note { text: "Updates are fetched from GitHub Releases, checked against the matching SHA-256 file, smoke-tested, then swapped in atomically. The previous build stays as a rollback."; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        GhostButton {
+                            icon: Icons.retry;
+                            text: Prefs.engine-busy == "check" ? "Checking…" : "Check for updates";
+                            enabled: Prefs.engine-busy == "";
+                            clicked => { Prefs.check-engine(); }
+                        }
+                        if Prefs.engine-update != "": PrimaryButton {
+                            text: Prefs.engine-busy == "apply" ? "Updating…" : "Update to " + Prefs.engine-update;
+                            enabled: Prefs.engine-busy == "";
+                            clicked => { Prefs.update-engine(); }
+                        }
+                    }
+                    if Prefs.engine-note != "": StatusNote { text: Prefs.engine-note; }
+                }
+    }
+
+    Panel {
+        index: 2;
+        VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+            PanelTitle { text: "App updates"; icon: Icons.download; }
+            VersionHead { label: "Fetch"; version: Prefs.app-version; ok: Prefs.app-latest == ""; }
+            Note { text: "Updates are signed and verified before they install. Fetch checks automatically when it starts."; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                GhostButton {
+                    icon: Icons.retry;
+                    text: Prefs.app-busy == "check" ? "Checking…" : "Check for updates";
+                    enabled: Prefs.app-busy == "";
+                    clicked => { Prefs.check-app(); }
+                }
+                if Prefs.app-latest != "" && Prefs.app-busy != "install": PrimaryButton {
+                    text: "Update to " + Prefs.app-latest;
+                    clicked => { Prefs.install-app(); }
+                }
+            }
+            if Prefs.app-note != "": StatusNote { text: Prefs.app-note; }
+        }
+    }
+
+    // Bundled tools
+    Panel {
+        index: 3;
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            HorizontalLayout {
+                PanelTitle { text: "Bundled tools"; icon: Icons.shield; }
+                GhostButton {
+                    small: true;
+                    icon: Icons.retry;
+                    text: Prefs.tools-loading ? "Checking…" : "Recheck";
+                    enabled: !Prefs.tools-loading;
+                    clicked => { Prefs.recheck-tools(); }
+                }
+            }
+            for t[i] in Prefs.tools: Rectangle {
+                border-radius: 9px;
+                background: Math.mod(i, 2) == 0 ? #ffffff0a : transparent;
+                HorizontalLayout {
+                    padding: 8px;
+                    spacing: 10px;
+                    HealthDot { ok: t.ok; y: (parent.height - self.height) / 2; }
+                    Text { width: 70px; text: t.name; color: Theme.text; font-size: 12.5px; font-weight: 600; vertical-alignment: center; }
+                    Text { width: root.narrow ? 90px : 160px; text: t.version; color: Theme.muted; font-family: Theme.mono; font-size: 11px; overflow: elide; vertical-alignment: center; }
+                    Text { text: t.path; color: Theme.muted-2; font-family: Theme.mono; font-size: 11px; overflow: elide; vertical-alignment: center; }
+                    Icon { d: t.ok ? Icons.check : Icons.close; color: t.ok ? Theme.ok : Theme.danger; size: 14px; y: (parent.height - self.height) / 2; }
+                }
+            }
+            if Prefs.tools.length == 0: Text { text: "Checking bundled tools…"; color: Theme.muted; font-size: 12.5px; }
+            Note { text: "Binaries live in the app's bin folder. On Windows: %LOCALAPPDATA%\\Fetch\\bin. Nothing is installed system-wide and no admin rights are used."; }
+        }
+    }
+
+    Panel {
+        index: 4;
+        VerticalLayout {
+            padding: 20px;
+            spacing: 10px;
+            PanelTitle { text: "About Fetch"; }
+            Text {
+                text: "Fetch is a desktop front end for yt-dlp. Version " + Prefs.app-version + ". No telemetry, no accounts, no DRM handling. You are responsible for the rights to content you download.";
+                color: Theme.muted;
+                font-size: 12.5px;
+                wrap: word-wrap;
+            }
+            Text { text: "THIRD_PARTY_NOTICES.md · yt-dlp (GPLv3+ binary) · FFmpeg (LGPL) · Deno (MIT)"; color: Theme.muted-2; font-family: Theme.mono; font-size: 11px; wrap: word-wrap; }
+            // Required attribution for Slint's royalty-free license.
+            HorizontalLayout {
+                alignment: start;
+                AboutSlint { max-width: 260px; }
+            }
+        }
+    }
+}

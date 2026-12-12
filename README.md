@@ -1,9 +1,11 @@
 # Fetch
 
 A Windows-first desktop front end for [yt-dlp](https://github.com/yt-dlp/yt-dlp).
-Paste a link, pick a resolution, get a playable file. Built with **Tauri v2 +
-React + TypeScript**, a **single portable executable**, and sidecar binaries
-(`yt-dlp`, FFmpeg/FFprobe, Deno).
+Paste a link, pick a resolution, get a playable file. Written in **Rust with a
+[Slint](https://slint.dev) UI** (software renderer, no WebView), shipped as a
+**single portable executable**, with sidecar binaries (`yt-dlp`, FFmpeg/FFprobe,
+Deno). Task Manager shows about 9–14 MB for the app; the 1.0.1 WebView build
+showed 85–170 MB.
 
 Status: **R1–R8 implemented and exercised on Linux.** Windows packaging is
 configured but not executed in this pass (no Windows host here). See
@@ -14,78 +16,28 @@ width 1000 px. UI concept: <https://backend.composio.dev/api/v3/sl/BqdbErm7qp>
 
 ![screenshot](docs/screenshots/new-download.png)
 
-## Quick start (Linux development)
+## Build and run
 
-Tested on Ubuntu 24.04, Node 26, Rust 1.100, yt-dlp nightly
-`2026.11.24.232653`, FFmpeg 6.1.
-
-```bash
-# 1. System packages for Tauri + media
-sudo apt-get update
-sudo apt-get install -y \
-  build-essential pkg-config curl wget file libssl-dev \
-  libgtk-3-dev libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev \
-  libsoup-3.0-dev libayatana-appindicator3-dev librsvg2-dev patchelf ffmpeg
-
-# 2. Rust (if missing)
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-source "$HOME/.cargo/env"
-
-# 3. Dependencies + pinned sidecars (SHA-256 verified)
-npm install
-bash scripts/setup-dev.sh
-
-# 4. Run
-npm run tauri:dev
-```
-
-`npm run dev` alone opens the UI in a normal browser with sample data (useful
-for UI work); downloads and engine calls only work inside Tauri.
-
-## Build the Windows portable executable
-
-Requirements: Windows 10/11 x64, Node 20+, Rust (MSVC toolchain), Visual Studio
-Build Tools with the C++ workload, and Git Bash (for the setup script).
+Requirements: Windows 10/11 x64, Rust (MSVC toolchain) and Visual Studio Build
+Tools with the C++ workload (for `rc.exe`, which embeds the icon). Git Bash runs
+the optional setup script. No Node.js is needed.
 
 ```bash
-npm install
-bash scripts/setup-dev.sh      # fetches yt-dlp.exe, FFmpeg, Deno into bin\
-npm run tauri:build
+cargo run                      # debug build
+cargo build --release          # target\release\fetch.exe
+bash scripts/setup-dev.sh      # optional: pinned sidecars into bin\ for offline dev
 ```
 
-Output:
+Ship `target\release\fetch.exe` as `Fetch_<version>_x64-portable.exe`. On first
+launch Fetch downloads yt-dlp, FFmpeg/FFprobe and Deno into
+`%LOCALAPPDATA%\Fetch\bin` (existing files are never overwritten, so engine
+updates survive app updates).
 
-```
-src-tauri\target\release\fetch.exe (ship it as Fetch_<version>_x64-portable.exe)
-```
+On Linux the same code builds after installing the Slint/winit system
+packages (`libfontconfig1-dev libxkbcommon-dev` and friends) plus `ffmpeg`.
 
-Configuration already in `src-tauri/tauri.conf.json`:
-
-- `bundle.targets: ["nsis"]`
-- `bundle.windows.nsis.installMode: "currentUser"` — installs under
-  `%LOCALAPPDATA%\Programs\Fetch`, **no UAC/admin**.
-- `bundle.windows.webviewInstallMode` — Evergreen WebView2 bootstrapper,
-  silent, so clean Windows 10 images work.
-- `bundle.resources: { "../bin/*": "bin/" }` — the sidecars ship **inside** the
-  portable build. On first launch Fetch downloads them to `%LOCALAPPDATA%\Fetch\bin`
-  (existing files are never overwritten, so engine updates survive reinstalls).
-
-**Code signing is not configured.** Unsigned builds trigger SmartScreen. Before
-public distribution add an Authenticode certificate and the Tauri signing
-fields, for example:
-
-```jsonc
-"bundle": {
-  "windows": {
-    "certificateThumbprint": "…",
-    "digestAlgorithm": "sha256",
-    "timestampUrl": "http://timestamp.digicert.com"
-  }
-}
-```
-
-The app auto-updater (`tauri-plugin-updater`) is **not** part of this MVP; only
-the **engine** updater is implemented (R8).
+**Code signing is not configured.** Unsigned builds trigger SmartScreen; add an
+Authenticode certificate before wide distribution.
 
 ## Where files live
 
@@ -99,8 +51,9 @@ No registry writes, no admin install, no writes next to `Program Files`.
 ## How it works
 
 ```
-React UI  ──invoke/event──  Rust core (Tauri)
-                              ├─ sidecar.rs  locate/preflight, first-run copy
+Slint UI (ui/*.slint)  ──  app.rs  ──  Rust core
+                              ├─ formats.rs  format list → picker choices
+                              ├─ sidecar.rs  locate/preflight, first-run download
                               ├─ jobs.rs     metadata, queue, process, validate
                               ├─ updater.rs  GitHub release → SHA-256 → swap
                               └─ settings.rs config.json persistence
@@ -116,14 +69,14 @@ React UI  ──invoke/event──  Rust core (Tauri)
   dropped; rows are grouped by height, one choice per codec family. Size chain:
   `filesize` → `filesize_approx` → `duration × tbr × 1000 / 8` (“~”) →
   “size unknown”. Raw IDs are only in **Advanced**. Implemented in
-  `src/lib/formats.ts` (pure, unit-tested).
+  `src/formats.rs` (pure, unit-tested).
 - **Video (R3)** — H.264-first chain:
   `bv*[height<=N][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=N]+ba/b[height<=N]`
   plus `--merge-output-format mp4`. AV1/VP9 are offered as “smaller file”.
   FFmpeg and FFprobe are preflighted **before** transfer. Downloads go to a
   per-job work dir; after the process exits Fetch asserts **exactly one** output
   file and runs `ffprobe` before moving it to the destination. Exit code 0 alone
-  is never treated as success (`src/lib/validate.ts`, `jobs.rs::validate`).
+  is never treated as success (`jobs.rs::validate`).
 - **Audio (R4)** — `-x --audio-format mp3|m4a|opus|best`; output validated to
   have an audio stream and no video stream.
 - **Queue (R5)** — one process per job, max 1–2 concurrent, progress from
@@ -133,7 +86,7 @@ React UI  ──invoke/event──  Rust core (Tauri)
   resuming from a `.part` at byte 642047). Cancel kills and deletes the work
   dir unless “keep partial files” is enabled. Queue persists in `jobs.json`;
   an interrupted job is restored as **paused**.
-- **Settings (R6)** — native folder picker (`tauri-plugin-dialog`), filename
+- **Settings (R6)** — native folder picker (`rfd`), filename
   template default `%(title)s [%(id)s].%(ext)s`, remembered defaults,
   `--windows-filenames --trim-filenames 150`.
 - **Sidecars (R7)** — `bin/yt-dlp.exe`, `ffmpeg.exe`, `ffprobe.exe`,
@@ -163,7 +116,7 @@ in `licenses/`.
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
 | R1 | URL → metadata + formats | Done | Real `yt-dlp -J` against a public DASH manifest; UI shows title/site/duration/8 resolutions |
-| R2 | Plain format labels, grouping, size fallback, Advanced | Done | 38 TS unit tests, including a trimmed real response; UI screenshot |
+| R2 | Plain format labels, grouping, size fallback, Advanced | Done | `formats.rs` unit tests, including a trimmed real response; UI screenshot |
 | R3 | Download, H.264-first, merge, validate output | Done | Real 1080p H.264+AAC merge: 629,281,071-byte MP4, ffprobe height 1080, one file |
 | R4 | Audio-only MP3/M4A/Opus/Best | Done | Real MP3 (19 MB) and “Best available” (M4A, AAC only) downloads validated |
 | R5 | Queue, progress, pause/resume/cancel/retry, persistence | Done | Real GUI pause → resume → complete; cancel removed work dir; `jobs.json` restart test; ≥1 concurrent tested |
@@ -174,9 +127,7 @@ in `licenses/`.
 ## Tests
 
 ```bash
-npm test                 # 38 tests
-cd src-tauri && cargo test --lib   # 17 tests
-npm run build            # tsc + vite
+cargo test               # 50 tests
 cargo build              # debug app
 ```
 
@@ -201,9 +152,8 @@ outputs are recorded in [`TESTLOG.md`](TESTLOG.md).
 
 ## Known gaps / untested
 
-1. **Windows packaging** — single portable executable, self-updating,
-   Deno sidecar, DLL layout, code signing and SmartScreen were not executed
-   (no Windows host). Config is present in `tauri.conf.json`.
+1. **Code signing** — the portable executable is unsigned, so SmartScreen
+   warns on first run.
 2. **YouTube/Vimeo** from this datacenter IP hit “Sign in to confirm you're not
    a bot” / “web client only works when logged-in”. Real-site testing used
    public DASH/HTTP media instead. Site matrix belongs to QA (M1).
@@ -211,8 +161,8 @@ outputs are recorded in [`TESTLOG.md`](TESTLOG.md).
    exercised one at a time. Add a concurrency test with two throttled URLs.
 4. **Deno path** — no Deno on the Linux dev host, so `--js-runtimes` was not
    exercised live; it is added only when `bin/deno(.exe)` exists.
-5. **Native folder picker** — wired through `tauri-plugin-dialog` but not
-   clicked in the automated run.
+5. **Native folder picker** — wired through `rfd` but not clicked in the
+   automated run.
 6. **Pause/resume on fragmented DASH/HLS** keeps the work dir, but yt-dlp may
    re-fetch some fragments. Direct HTTP downloads resume from the `.part`
    offset (verified).
@@ -230,17 +180,19 @@ outputs are recorded in [`TESTLOG.md`](TESTLOG.md).
 2. Add code signing and publish SHA-256 checksums with releases.
 3. QA top-20-site matrix with cookie import; fix per-site error copy.
 4. Exercise two-way concurrency and large-queue virtualisation.
-5. App auto-update via `tauri-plugin-updater` (separate from engine updates).
 6. Subtitles (R9), playlist selection (R10), explicit cookie opt-in (R11).
 7. Harden updater: optional signature pinning/rollback telemetry, proxy support.
 
 ## Repository layout
 
 ```
-src/                 React UI + pure logic (formats, checksum, validate, progress)
-src/test/            Vitest suites + trimmed real yt-dlp fixture
-src-tauri/src/       Rust core: jobs, sidecar, updater, settings, paths
-src-tauri/examples/  fetch-smoke: headless harness for real engine tests
+ui/                  Slint UI: theme/controls, three views, shared state globals
+src/app.rs           window glue: fills the UI from the core, routes callbacks
+src/thumbs.rs        thumbnail fetch + downscale off the UI thread
+src/                 Rust core: formats, jobs, sidecar, updater, settings, paths
+tests/fixtures/      trimmed real yt-dlp response
+examples/            fetch-smoke: headless harness for real engine tests
+assets/              window and executable icons
 scripts/setup-dev.sh pinned sidecar download + checksum verification
 licenses/            GPL-3.0, LGPL-2.1, Deno MIT
 THIRD_PARTY_NOTICES.md
@@ -252,15 +204,14 @@ TESTLOG.md
 Fetch's own code is MIT licensed — see [`LICENSE`](LICENSE). Bundled third-party
 tools keep their own licenses; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-## Themes
+## UI
 
-Fetch has a light and a dark theme plus a **System** option that follows
-Windows. Switch with the button at the bottom of the sidebar, or in
-Settings → Appearance. The choice is stored per user (`localStorage`
-key `fetch-theme`); the native window title bar follows it through
-`window.setTheme` (capability `core:window:allow-set-theme`). Colors live in
-CSS variables in `src/styles.css`; the dark palette is the
-`:root[data-theme="dark"]` block.
+The UI is written in Slint and drawn by its software renderer, so there is no
+browser engine and no GPU process: one process, about 9–14 MB in Task Manager.
+Colours and shared controls live in `ui/theme.slint`. Below 760 px of width the
+sidebar becomes a top bar. Thumbnails are downscaled to their display size as
+they load. The About panel carries the Slint attribution required by its
+royalty-free license.
 
 ## App updates
 
@@ -271,22 +222,21 @@ installer.
   repository. The manifest carries the new version, the download URL, the
   SHA-256 of the executable and a minisign signature.
 - The signature is verified against the public key embedded in
-  `src-tauri/src/portable_update.rs` before anything is swapped. The
+  `src/portable_update.rs` before anything is swapped. The
   matching private key is **not** in this repository; keep it offline and
   back it up. Losing it means portable copies can never update again.
   Anyone with it can sign executables as you.
 - On update, the new executable is downloaded next to the running one,
   verified (SHA-256 + signature), swapped into place, and relaunched.
-- In the app: Settings -> App updates shows the current version, checks
-  automatically a few seconds after Settings opens, and updates with one
-  click.
+- The app checks quietly a few seconds after it starts. Settings -> App
+  updates shows the current version and updates with one click.
 
 ### Publishing a release
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`):
 
-1. Bump the version in `package.json`, `src-tauri/tauri.conf.json` and
-   `src-tauri/Cargo.toml`, commit, and push.
+1. Bump `version` in `Cargo.toml`, run `cargo build` so `Cargo.lock`
+   follows, commit, and push.
 2. Push a matching tag, e.g. `git tag v1.0.0 && git push origin v1.0.0`.
 3. The workflow builds the portable executable, signs it, and publishes
    the release with `Fetch_<version>_x64-portable.exe` and `portable.json`.
