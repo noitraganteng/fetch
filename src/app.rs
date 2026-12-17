@@ -129,7 +129,13 @@ pub fn run(inner: Arc<Inner>) -> Result<(), slint::PlatformError> {
     });
     {
         let inner = inner.clone();
-        std::thread::spawn(move || jobs::kick(inner, notify));
+        std::thread::spawn(move || {
+            // The engine check runs `yt-dlp --version` (~2 s cold), so it runs here,
+            // off the window's path but before queued jobs use the engine.
+            crate::updater::startup_rollback();
+            std::thread::spawn(crate::sidecar::ensure_sidecars);
+            jobs::kick(inner, notify)
+        });
     }
     // Quiet app-update check shortly after start.
     Timer::single_shot(Duration::from_millis(2500), || check_app(true));

@@ -1,6 +1,6 @@
 [package]
 name = "fetch"
-version = "1.0.2"
+version = "1.0.3"
 description = "Fetch — a desktop media downloader for yt-dlp"
 authors = ["Fetch"]
 edition = "2021"

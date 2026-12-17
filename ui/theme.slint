@@ -194,7 +194,8 @@ export component Rise inherits Rectangle {
         }
     }
     enter-end := Timer {
-        interval: root.delay + max(root.tween, 1000ms);
+        // Every spring used here is within 0.02px of rest by 500ms; frames after that redraw the whole view for nothing.
+        interval: root.delay + (root.tween > 0 ? root.tween : 500ms);
         running: false;
         triggered => { self.running = false; root.entering = false; }
     }
